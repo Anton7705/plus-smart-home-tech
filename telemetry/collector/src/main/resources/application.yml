@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: collector
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+      fail-on-numbers-for-enums: true
+
+server:
+  port: ${COLLECTOR_PORT:8080}
+
+collector:
+  kafka:
+    bootstrap.servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    acks: all
+    key.serializer: org.apache.kafka.common.serialization.StringSerializer
+    value.serializer: ru.yandex.practicum.collector.BinaryAvroSerializer
+    enable.idempotence: true
+    delivery.timeout.ms: 10000
+    request.timeout.ms: 5000
+    max.block.ms: 5000
+  topics:
+    sensors: telemetry.sensors.v1
+    hubs: telemetry.hubs.v1
