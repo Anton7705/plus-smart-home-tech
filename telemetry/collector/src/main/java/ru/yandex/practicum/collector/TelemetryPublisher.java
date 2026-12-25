@@ -1,11 +1,13 @@
 package ru.yandex.practicum.collector;
 
 import org.apache.avro.specific.SpecificRecord;
+import org.apache.kafka.clients.producer.Producer;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.KafkaException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -15,11 +17,11 @@ import java.util.concurrent.CompletableFuture;
 final class TelemetryPublisher {
     private static final Logger log = LoggerFactory.getLogger(TelemetryPublisher.class);
 
-    private final KafkaTemplate<String, SpecificRecord> kafka;
+    private final Producer<String, SpecificRecord> kafka;
     private final String sensorTopic;
     private final String hubTopic;
 
-    TelemetryPublisher(KafkaTemplate<String, SpecificRecord> kafka,
+    TelemetryPublisher(Producer<String, SpecificRecord> kafka,
                        @Value("${collector.topics.sensors}") String sensorTopic,
                        @Value("${collector.topics.hubs}") String hubTopic) {
         this.kafka = kafka;
@@ -36,15 +38,17 @@ final class TelemetryPublisher {
     }
 
     private CompletableFuture<Void> send(String topic, String hubId, SpecificRecord event) {
+        var delivery = new CompletableFuture<Void>();
         try {
-            return kafka.send(topic, hubId, event)
-                    .handle((result, failure) -> {
-                        if (failure != null) {
-                            throw unavailable(topic, hubId, failure);
-                        }
-                        return null;
-                    });
-        } catch (org.apache.kafka.common.KafkaException | org.springframework.kafka.KafkaException failure) {
+            kafka.send(new ProducerRecord<>(topic, hubId, event), (metadata, failure) -> {
+                if (failure == null) {
+                    delivery.complete(null);
+                } else {
+                    delivery.completeExceptionally(unavailable(topic, hubId, failure));
+                }
+            });
+            return delivery;
+        } catch (KafkaException failure) {
             throw unavailable(topic, hubId, failure);
         }
     }
