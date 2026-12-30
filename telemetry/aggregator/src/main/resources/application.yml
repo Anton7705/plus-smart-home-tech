@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: aggregator
+
+aggregator:
+  sensor-topic: telemetry.sensors.v1
+  snapshot-topic: telemetry.snapshots.v1
+  poll-timeout: 500ms
+  consumer:
+    bootstrap.servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    group.id: aggregator
+    auto.offset.reset: earliest
+    enable.auto.commit: false
+    key.deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value.deserializer: ru.yandex.practicum.kafka.serialization.SensorEventDeserializer
+  producer:
+    bootstrap.servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    acks: all
+    enable.idempotence: true
+    key.serializer: org.apache.kafka.common.serialization.StringSerializer
+    value.serializer: ru.yandex.practicum.kafka.serialization.BinaryAvroSerializer
+    delivery.timeout.ms: 10000
+    request.timeout.ms: 5000
+    max.block.ms: 5000

@@ -50,7 +50,7 @@ final class EventMapper {
             case SWITCH_SENSOR -> new SwitchSensorAvro(event.getSwitchSensor().getState());
             case TEMPERATURE_SENSOR -> {
                 var data = event.getTemperatureSensor();
-                yield new TemperatureSensorAvro(data.getTemperatureC(), data.getTemperatureF(), id, hubId, time);
+                yield new TemperatureSensorAvro(data.getTemperatureC(), data.getTemperatureF());
             }
             case PAYLOAD_NOT_SET -> throw new IllegalArgumentException("Missing sensor payload");
         };

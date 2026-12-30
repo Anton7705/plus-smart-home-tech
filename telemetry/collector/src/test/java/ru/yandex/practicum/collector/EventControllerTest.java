@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import ru.yandex.practicum.grpc.telemetry.event.*;
+import ru.yandex.practicum.kafka.serialization.BinaryAvroSerializer;
 import ru.yandex.practicum.kafka.telemetry.event.*;
 
 import java.time.Instant;
@@ -58,7 +59,7 @@ class EventControllerTest {
                         new ClimateSensorAvro(21, 60, 400)),
                 Arguments.of(sensor().setTemperatureSensor(TemperatureSensorProto.newBuilder()
                                 .setTemperatureC(-20).setTemperatureF(-4)).build(),
-                        new TemperatureSensorAvro(-20, -4, ID, HUB, TIME)));
+                        new TemperatureSensorAvro(-20, -4)));
     }
 
     @ParameterizedTest
