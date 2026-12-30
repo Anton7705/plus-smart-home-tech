@@ -1,16 +1,10 @@
 spring:
   application:
     name: collector
-  mvc:
-    problemdetails:
-      enabled: true
-  jackson:
-    deserialization:
-      accept-float-as-int: false
-      fail-on-numbers-for-enums: true
 
-server:
-  port: ${COLLECTOR_PORT:8080}
+grpc:
+  server:
+    port: ${COLLECTOR_PORT:59091}
 
 collector:
   kafka:
