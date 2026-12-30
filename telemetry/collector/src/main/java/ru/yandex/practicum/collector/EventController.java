@@ -1,31 +1,53 @@
 package ru.yandex.practicum.collector;
 
-import jakarta.validation.Valid;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.google.protobuf.Empty;
+import io.grpc.Status;
+import io.grpc.stub.StreamObserver;
+import net.devh.boot.grpc.server.service.GrpcService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ru.yandex.practicum.grpc.telemetry.collector.CollectorControllerGrpc;
+import ru.yandex.practicum.grpc.telemetry.event.HubEventProto;
+import ru.yandex.practicum.grpc.telemetry.event.SensorEventProto;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
-@RestController
-@RequestMapping(path = "/events", consumes = MediaType.APPLICATION_JSON_VALUE)
-public class EventController {
+@GrpcService
+public class EventController extends CollectorControllerGrpc.CollectorControllerImplBase {
+    private static final Logger log = LoggerFactory.getLogger(EventController.class);
     private final TelemetryPublisher publisher;
 
     EventController(TelemetryPublisher publisher) {
         this.publisher = publisher;
     }
 
-    @PostMapping("/sensors")
-    public CompletableFuture<ResponseEntity<Void>> sensor(@Valid @RequestBody SensorEvent event) {
-        return publisher.publish(event).thenApply(delivered -> ResponseEntity.ok().build());
+    @Override
+    public void collectSensorEvent(SensorEventProto request, StreamObserver<Empty> response) {
+        collect(() -> publisher.publish(EventMapper.toAvro(request)), response);
     }
 
-    @PostMapping("/hubs")
-    public CompletableFuture<ResponseEntity<Void>> hub(@Valid @RequestBody HubEvent event) {
-        return publisher.publish(event).thenApply(delivered -> ResponseEntity.ok().build());
+    @Override
+    public void collectHubEvent(HubEventProto request, StreamObserver<Empty> response) {
+        collect(() -> publisher.publish(EventMapper.toAvro(request)), response);
+    }
+
+    private void collect(Supplier<CompletableFuture<Void>> publish, StreamObserver<Empty> response) {
+        try {
+            publish.get().whenComplete((ignored, failure) -> {
+                if (failure != null) {
+                    log.warn("Kafka delivery failed", failure);
+                    response.onError(Status.UNAVAILABLE.withDescription("Kafka delivery failed").asRuntimeException());
+                } else {
+                    response.onNext(Empty.getDefaultInstance());
+                    response.onCompleted();
+                }
+            });
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (RuntimeException e) {
+            log.error("Cannot collect event", e);
+            response.onError(Status.INTERNAL.asRuntimeException());
+        }
     }
 }
