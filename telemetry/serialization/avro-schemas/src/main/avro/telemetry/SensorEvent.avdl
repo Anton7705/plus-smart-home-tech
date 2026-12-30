@@ -22,12 +22,8 @@ protocol SensorEventProtocol {
     }
 
     record TemperatureSensorAvro {
-        // Hub Router reads these first two fields from the final payload of the datum.
         int temperature_c;
         int temperature_f;
-        string id;
-        string hubId;
-        timestamp_ms timestamp;
     }
 
     record SensorEventAvro {

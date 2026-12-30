@@ -1,4 +1,4 @@
-package ru.yandex.practicum.collector;
+package ru.yandex.practicum.kafka.serialization;
 
 import org.apache.avro.io.EncoderFactory;
 import org.apache.avro.specific.SpecificDatumWriter;
